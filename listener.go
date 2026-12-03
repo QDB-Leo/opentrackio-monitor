@@ -167,9 +167,9 @@ type SourceSummary struct {
 }
 
 type Registry struct {
-	mu      sync.Mutex
-	sources map[string]*Source
-	stray   uint64
+	mu        sync.Mutex
+	sources   map[string]*Source
+	stray     uint64
 	lastStray string
 }
 
@@ -185,12 +185,12 @@ type idView struct {
 			Denom float64 `json:"denom"`
 		} `json:"sampleRate"`
 	} `json:"timing"`
-	Protocol     struct {
+	Protocol struct {
 		Name    string `json:"name"`
 		Version []int  `json:"version"`
 	} `json:"protocol"`
 	Static *struct {
-		Camera map[string]any `json:"camera"`
+		Camera  map[string]any `json:"camera"`
 		Tracker map[string]any `json:"tracker"`
 		Lens    map[string]any `json:"lens"`
 	} `json:"static"`

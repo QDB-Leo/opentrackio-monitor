@@ -11,11 +11,12 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 )
 
-const appVersion = "1.2.3"
+const appVersion = "1.0.0"
 
 //go:embed web
 var webFS embed.FS
@@ -213,7 +214,30 @@ func main() {
 			}
 		}()
 	}
-	if err := http.Serve(ln, mux); err != nil {
+	if err := http.Serve(ln, localOnly(ln.Addr().(*net.TCPAddr).Port, mux)); err != nil {
 		fatalBox("OpenTrackIO Monitor", err.Error())
 	}
+}
+
+// localOnly rejects requests that do not come from the app's own window:
+// a wrong Host header (DNS rebinding) or a state-changing request from another site's page.
+func localOnly(port int, next http.Handler) http.Handler {
+	p := strconv.Itoa(port)
+	hosts := map[string]bool{"127.0.0.1:" + p: true, "localhost:" + p: true}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !hosts[r.Host] {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		if o := r.Header.Get("Origin"); o != "" && !hosts[strings.TrimPrefix(o, "http://")] {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("Origin") == "" &&
+			r.Header.Get("Sec-Fetch-Site") != "" && r.Header.Get("Sec-Fetch-Site") != "same-origin" {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

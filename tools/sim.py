@@ -59,11 +59,9 @@ class Src:
         return s
     def send(self, sock, t, corrupt=False):
         s = self.sample(t)
-        if self.enc == 2 and cbor2:
-            payload = cbor2.dumps(s)
-        else:
-            payload = json.dumps(s, separators=(",", ":")).encode()
-        sock.sendto(packet(payload, self.seq, self.enc, corrupt), self.dest)
+        enc = self.enc if (self.enc != 2 or cbor2) else 1  # no cbor2 installed: send JSON, flagged as JSON
+        payload = cbor2.dumps(s) if enc == 2 else json.dumps(s, separators=(",", ":")).encode()
+        sock.sendto(packet(payload, self.seq, enc, corrupt), self.dest)
         self.seq += 1; self.frame += 1
 
 def main():
@@ -72,6 +70,8 @@ def main():
     sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_LOOP, 1)
     srcs = [Src(1, "OCELLUS A-cam", 25, False), Src(2, "Demo B-cam", 50, True, lens_div=2),
             Src(3, "CBOR B-cam", 24, True, enc=2), Src(14, "Unicast C-cam", 30, True, dest=("127.0.0.1", 55555), declared=60)]
+    if cbor2 is None:
+        print("cbor2 not installed (pip install cbor2): the CBOR test source will send JSON instead.")
     t0 = time.time(); n = 0
     dur = float(sys.argv[1]) if len(sys.argv) > 1 else 1e9
     while time.time() - t0 < dur:

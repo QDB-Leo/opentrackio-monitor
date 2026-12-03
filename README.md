@@ -21,7 +21,12 @@ Command line: `-port 55555 -groups 1-200 -http 47555 -nobrowser -noexit`
 ## Test without a tracker
 
 ```
+pip install cbor2   # optional, for the CBOR test source
 python tools/sim.py
 ```
 
 Sends 4 test sources (JSON, CBOR, a 50 Hz stream with lens data at 25 Hz, a unicast stream declaring 60 Hz but sending 30 Hz).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
